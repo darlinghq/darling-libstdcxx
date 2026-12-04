@@ -108,3 +108,19 @@ add_dependencies(stdcxx cxxabi)
 
 install(TARGETS stdcxx DESTINATION libexec/darling/usr/lib)
 
+# The ppc slice is the libstdc++ of the GCC 16.2.0 toolchain (the one the ppc code of the tree is compiled
+# against), with the GCC runtime library it needs; see GCC-RUNTIME-LICENSE.md
+if (DARLING_PPC)
+	darling_ppc_prebuilt_library(stdcxx libstdc++.6.dylib
+		INSTALL_NAME /usr/lib/libstdc++.6.dylib
+		CHANGE @executable_path/libgcc_s.1.1.dylib /usr/lib/libgcc_s.1.1.dylib
+			@executable_path/libstdc++.6.dylib /usr/lib/libstdc++.6.dylib
+			# the GCC runtime of the toolchain is the libgcc_s.1.1 library: it is also what the older name stands for
+			/usr/lib/libgcc_s.1.dylib /usr/lib/libgcc_s.1.1.dylib)
+	darling_ppc_merge(stdcxx stdcxx)
+	darling_ppc_prebuilt_library(gcc_s_1_1 libgcc_s.1.1.dylib INSTALL_NAME /usr/lib/libgcc_s.1.1.dylib)
+	add_custom_target(gcc_s_1_1_ppc_all ALL DEPENDS gcc_s_1_1_ppc)
+	install(FILES "$<TARGET_PROPERTY:gcc_s_1_1_ppc,PPC_FILE>" DESTINATION libexec/darling/usr/lib)
+	install(FILES GCC-RUNTIME-LICENSE.md DESTINATION libexec/darling/usr/share/licenses/gcc-runtime)
+endif ()
+
