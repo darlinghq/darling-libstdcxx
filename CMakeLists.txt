@@ -130,6 +130,17 @@ if (DARLING_PPC)
 		DESTINATION libexec/darling/usr/lib/darling)
 	install(FILES GCC-RUNTIME-LICENSE.md DESTINATION libexec/darling/usr/share/licenses/gcc-runtime)
 
+	# programs of Mac OS X 10.4 and 10.5 link /usr/lib/libgcc_s.1.dylib directly
+	darling_ppc_library(gcc_s_1
+		SOURCES ppc-shim/libgcc_s_shim.c
+		INSTALL_NAME /usr/lib/libgcc_s.1.dylib
+		OUTPUT_NAME libgcc_s.1.dylib
+		LIBRARIES system launch system_notify system_asl system_dnssd system_kernel system_c system_malloc system_pthread
+			platform system_dyld compiler_rt macho keymgr unwind system_m system_blocks system_info system_coreservices
+		REEXPORT gcc_s_private)
+	add_custom_target(gcc_s_1_ppc_all ALL DEPENDS gcc_s_1_ppc)
+	install(FILES "$<TARGET_PROPERTY:gcc_s_1_ppc,PPC_FILE>" DESTINATION libexec/darling/usr/lib)
+
 	set(DARLING_PPC_OWN_CXX_RUNTIME TRUE)
 	darling_ppc_library(stdcxx
 		SOURCES ${libstdcxx_sources}
