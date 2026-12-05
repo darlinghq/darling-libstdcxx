@@ -64,9 +64,12 @@ bad_exception::what() const throw()
 
 #endif  // _LIBCPPABI_VERSION
 
+#ifndef __ppc__
+// the ppc slice has no libc++abi: std::uncaught_exception comes from the runtime it re-exports
 bool uncaught_exception() throw()
 {
 	return __cxa_uncaught_exception();
 }
+#endif
 
 } // std

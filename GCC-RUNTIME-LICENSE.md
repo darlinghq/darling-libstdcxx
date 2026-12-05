@@ -1,6 +1,7 @@
 # GCC runtime libraries (ppc)
 
-The ppc slice of `/usr/lib/libstdc++.6.dylib`, and `/usr/lib/libgcc_s.1.1.dylib` that it needs, are the ppc
+`/usr/lib/darling/libdarling_stdcxx.6.dylib` and `/usr/lib/darling/libdarling_gcc_s.1.dylib` (the C++ runtime of the ppc
+code of the tree, which the ppc slice of `/usr/lib/libstdc++.6.dylib` also re-exports for exceptions and type information) are the ppc
 libraries of the GCC 16.2.0 powerpc-apple-darwin8 cross toolchain, unmodified except for their install names
 and the paths of their dependencies (`install_name_tool`).
 

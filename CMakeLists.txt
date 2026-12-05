@@ -108,19 +108,54 @@ add_dependencies(stdcxx cxxabi)
 
 install(TARGETS stdcxx DESTINATION libexec/darling/usr/lib)
 
-# The ppc slice is the libstdc++ of the GCC 16.2.0 toolchain (the one the ppc code of the tree is compiled
-# against), with the GCC runtime library it needs; see GCC-RUNTIME-LICENSE.md
+# The ppc slices (opt-in, see cmake/darling_ppc.cmake):
+#  - /usr/lib/libstdc++.6.dylib, for programs of Mac OS X 10.4 and 10.5, is built from the sources above
+#    (Apple's libstdc++ 4.2.1), like the other slices. It has no exception and type information support of its own
+#    (the x86 slices re-export libc++abi for that), so it takes it from the toolchain's runtime below.
+#  - The C++ runtime of the GCC 16.2.0 toolchain (libstdc++ with libsupc++, and libgcc_s) is what the ppc C++ code
+#    of the tree is compiled against. It is installed under private names, which do not clash with the library
+#    above: /usr/lib/darling/libdarling_stdcxx.6.dylib and /usr/lib/darling/libdarling_gcc_s.1.dylib.
+#    See GCC-RUNTIME-LICENSE.md.
 if (DARLING_PPC)
-	darling_ppc_prebuilt_library(stdcxx libstdc++.6.dylib
-		INSTALL_NAME /usr/lib/libstdc++.6.dylib
-		CHANGE @executable_path/libgcc_s.1.1.dylib /usr/lib/libgcc_s.1.1.dylib
-			@executable_path/libstdc++.6.dylib /usr/lib/libstdc++.6.dylib
+	darling_ppc_prebuilt_library(gcc_s_private libgcc_s.1.1.dylib
+		INSTALL_NAME /usr/lib/darling/libdarling_gcc_s.1.dylib)
+	darling_ppc_prebuilt_library(gcc_stdcxx libstdc++.6.dylib
+		INSTALL_NAME /usr/lib/darling/libdarling_stdcxx.6.dylib
+		CHANGE @executable_path/libgcc_s.1.1.dylib /usr/lib/darling/libdarling_gcc_s.1.dylib
+			@executable_path/libstdc++.6.dylib /usr/lib/darling/libdarling_stdcxx.6.dylib
 			# the GCC runtime of the toolchain is the libgcc_s.1.1 library: it is also what the older name stands for
-			/usr/lib/libgcc_s.1.dylib /usr/lib/libgcc_s.1.1.dylib)
-	darling_ppc_merge(stdcxx stdcxx)
-	darling_ppc_prebuilt_library(gcc_s_1_1 libgcc_s.1.1.dylib INSTALL_NAME /usr/lib/libgcc_s.1.1.dylib)
-	add_custom_target(gcc_s_1_1_ppc_all ALL DEPENDS gcc_s_1_1_ppc)
-	install(FILES "$<TARGET_PROPERTY:gcc_s_1_1_ppc,PPC_FILE>" DESTINATION libexec/darling/usr/lib)
+			/usr/lib/libgcc_s.1.dylib /usr/lib/darling/libdarling_gcc_s.1.dylib)
+	add_custom_target(gcc_runtime_private_ppc_all ALL DEPENDS gcc_s_private_ppc gcc_stdcxx_ppc)
+	install(FILES "$<TARGET_PROPERTY:gcc_s_private_ppc,PPC_FILE>" "$<TARGET_PROPERTY:gcc_stdcxx_ppc,PPC_FILE>"
+		DESTINATION libexec/darling/usr/lib/darling)
 	install(FILES GCC-RUNTIME-LICENSE.md DESTINATION libexec/darling/usr/share/licenses/gcc-runtime)
-endif ()
 
+	# programs of Mac OS X 10.4 and 10.5 link /usr/lib/libgcc_s.1.dylib directly
+	darling_ppc_library(gcc_s_1
+		SOURCES ppc-shim/libgcc_s_shim.c
+		INSTALL_NAME /usr/lib/libgcc_s.1.dylib
+		OUTPUT_NAME libgcc_s.1.dylib
+		LIBRARIES system launch system_notify system_asl system_dnssd system_kernel system_c system_malloc system_pthread
+			platform system_dyld compiler_rt macho keymgr unwind system_m system_blocks system_info system_coreservices
+		REEXPORT gcc_s_private)
+	add_custom_target(gcc_s_1_ppc_all ALL DEPENDS gcc_s_1_ppc)
+	install(FILES "$<TARGET_PROPERTY:gcc_s_1_ppc,PPC_FILE>" DESTINATION libexec/darling/usr/lib)
+
+	set(DARLING_PPC_OWN_CXX_RUNTIME TRUE)
+	darling_ppc_library(stdcxx
+		SOURCES ${libstdcxx_sources}
+		INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/include/c++/4.2.1 ${CMAKE_CURRENT_SOURCE_DIR}/include/c++/4.2.1/backward
+		INSTALL_NAME /usr/lib/libstdc++.6.dylib
+		COMPATIBILITY_VERSION 7.0.0
+		CURRENT_VERSION 104.1.0
+		OUTPUT_NAME libstdc++.6.dylib
+		LIBRARIES system launch system_notify system_asl system_dnssd system_kernel system_c system_malloc system_pthread
+			platform system_dyld compiler_rt macho keymgr unwind system_m system_blocks system_info system_coreservices
+			gcc_s_private iconv charset
+		# what libc++abi is for the other slices: exceptions, type information, std::exception and the like
+		REEXPORT gcc_stdcxx
+		# the unwinder (_Unwind_*) is not in the toolchain's libgcc_s but in libunwind, which hides it from a 10.5 link
+		ALLOW_UNDEFINED)
+	darling_ppc_merge(stdcxx stdcxx)
+	set(DARLING_PPC_OWN_CXX_RUNTIME FALSE)
+endif ()
