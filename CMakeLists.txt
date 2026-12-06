@@ -126,8 +126,11 @@ if (DARLING_PPC)
 			# the GCC runtime of the toolchain is the libgcc_s.1.1 library: it is also what the older name stands for
 			/usr/lib/libgcc_s.1.dylib /usr/lib/darling/libdarling_gcc_s.1.dylib)
 	add_custom_target(gcc_runtime_private_ppc_all ALL DEPENDS gcc_s_private_ppc gcc_stdcxx_ppc)
-	install(FILES "$<TARGET_PROPERTY:gcc_s_private_ppc,PPC_FILE>" "$<TARGET_PROPERTY:gcc_stdcxx_ppc,PPC_FILE>"
-		DESTINATION libexec/darling/usr/lib/darling)
+	# under their install names, which are not the names of the toolchain's files
+	install(FILES "$<TARGET_PROPERTY:gcc_s_private_ppc,PPC_FILE>" DESTINATION libexec/darling/usr/lib/darling
+		RENAME libdarling_gcc_s.1.dylib)
+	install(FILES "$<TARGET_PROPERTY:gcc_stdcxx_ppc,PPC_FILE>" DESTINATION libexec/darling/usr/lib/darling
+		RENAME libdarling_stdcxx.6.dylib)
 	install(FILES GCC-RUNTIME-LICENSE.md DESTINATION libexec/darling/usr/share/licenses/gcc-runtime)
 
 	# programs of Mac OS X 10.4 and 10.5 link /usr/lib/libgcc_s.1.dylib directly
