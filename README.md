@@ -2,7 +2,7 @@
 
 ## Upstream URL
 
-https://github.com/apple-oss-distributions/libstdcxx/tree/libstdcxx-104.1
+https://github.com/apple-oss-distributions/libstdcxx/tree/libstdcxx-105.4
 
 ## Updating Source
 
