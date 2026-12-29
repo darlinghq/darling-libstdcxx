@@ -139,7 +139,7 @@ if (DARLING_PPC)
 
 	set(DARLING_PPC_OWN_CXX_RUNTIME TRUE)
 	darling_ppc_library(stdcxx
-		SOURCES ${libstdcxx_sources}
+		SOURCES ${libstdcxx_sources} ppc-shim/long_double_64.cpp
 		INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/include/c++/4.2.1 ${CMAKE_CURRENT_SOURCE_DIR}/include/c++/4.2.1/backward
 		INSTALL_NAME /usr/lib/libstdc++.6.dylib
 		COMPATIBILITY_VERSION 7.0.0
